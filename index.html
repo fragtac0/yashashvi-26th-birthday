@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Celebrating Someone Special</title>
+<style>
+@font-face { font-family:'InstrumentSerif'; src:url('InstrumentSerif-Regular.ttf') format('truetype'); }
+@font-face { font-family:'SpaceMono'; src:url('SpaceMono-Regular.ttf') format('truetype'); }
+@font-face { font-family:'InterTight'; src:url('InterTight-Bold.ttf') format('truetype'); font-weight:700; }
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{
+  background:#f4ede0;
+  font-family:'InstrumentSerif',Georgia,serif;
+  color:#1a1208;
+  overflow-x:hidden;
+}
+
+/* ══════════════════════════════════════════
+   CARD INTRO OVERLAY
+══════════════════════════════════════════ */
+body.intro-active{ overflow:hidden; }
+
+#intro{
+  position:fixed; inset:0; z-index:1000;
+  background:#0a0a0a;
+  display:flex; align-items:center; justify-content:center;
+  flex-direction:column; gap:2.2rem;
+  pointer-events:all;
+  cursor:pointer;
+  transition:opacity 0.9s ease;
+}
+#intro.fadeout{ opacity:0; pointer-events:none; }
+#intro.done{ display:none; }
+
+/* Ambient glow behind card */
+#env-glow{
+  position:absolute;
+  left:50%; top:50%;
+  transform:translate(-50%,-50%);
+  width:520px; height:380px;
+  background:radial-gradient(ellipse, rgba(220,100,0,0) 0%, transparent 70%);
+  border-radius:50%; pointer-events:none;
+  transition:background 1.2s ease;
+  z-index:0;
+}
+#env-glow.lit{
+  background:radial-gradient(ellipse, rgba(220,90,0,0.55) 0%, rgba(200,60,0,0.15) 50%, transparent 70%);
+}
+
+/* The card itself — starts small, scales up on load */
+#env-card{
+  position:relative; z-index:2;
+  width:min(500px,88vw);
+  aspect-ratio:1.6/1;
+  background:linear-gradient(135deg,#c83200 0%,#e04800 30%,#f06800 60%,#e8a000 100%);
+  border-radius:14px;
+  display:flex; flex-direction:column;
+  align-items:center; justify-content:center; gap:1.4rem;
+  padding:3rem 3.5rem;
+  box-shadow:0 8px 60px rgba(220,80,0,0.6), 0 0 120px rgba(220,100,0,0.25);
+  overflow:hidden;
+  transform:scale(0.88);
+  opacity:0;
+  transition:transform 1s cubic-bezier(0.34,1.28,0.64,1), opacity 0.9s ease, box-shadow 0.6s ease;
+}
+#env-card.visible{
+  transform:scale(1);
+  opacity:1;
+}
+#env-card:hover{
+  box-shadow:0 12px 80px rgba(220,80,0,0.8), 0 0 160px rgba(220,100,0,0.4);
+  transform:scale(1.025);
+}
+
+/* warm radial glow inside card */
+#env-card::before{
+  content:'';
+  position:absolute; inset:0;
+  background:radial-gradient(ellipse 70% 60% at 50% 90%, rgba(255,190,50,0.3) 0%, transparent 65%);
+  pointer-events:none;
+}
+/* corner bracket marks */
+#env-card::after{
+  content:'';
+  position:absolute; inset:14px;
+  background:
+    linear-gradient(to right,rgba(255,255,255,0.28) 12px,transparent 12px) top left,
+    linear-gradient(to bottom,rgba(255,255,255,0.28) 12px,transparent 12px) top left,
+    linear-gradient(to left,rgba(255,255,255,0.28) 12px,transparent 12px) top right,
+    linear-gradient(to bottom,rgba(255,255,255,0.28) 12px,transparent 12px) top right,
+    linear-gradient(to right,rgba(255,255,255,0.28) 12px,transparent 12px) bottom left,
+    linear-gradient(to top,rgba(255,255,255,0.28) 12px,transparent 12px) bottom left,
+    linear-gradient(to left,rgba(255,255,255,0.28) 12px,transparent 12px) bottom right,
+    linear-gradient(to top,rgba(255,255,255,0.28) 12px,transparent 12px) bottom right;
+  background-repeat:no-repeat;
+  background-size:1px 12px,12px 1px,1px 12px,12px 1px,1px 12px,12px 1px,1px 12px,12px 1px;
+  pointer-events:none;
+}
+
+.card-eyebrow{
+  font-family:'InterTight',sans-serif;
+  font-size:clamp(0.58rem,1.3vw,0.75rem);
+  letter-spacing:0.26em; text-transform:uppercase;
+  color:rgba(255,255,255,0.6);
+  position:relative; z-index:1;
+}
+.card-headline{
+  font-family:'InstrumentSerif',Georgia,serif;
+  font-size:clamp(1.6rem,4.2vw,2.8rem);
+  color:#fff; text-align:center; line-height:1.18;
+  position:relative; z-index:1;
+  font-weight:400;
+}
+.card-sub{
+  font-family:'InstrumentSerif',Georgia,serif;
+  font-style:italic;
+  font-size:clamp(1rem,2.4vw,1.5rem);
+  color:rgba(255,255,255,0.82); text-align:center;
+  line-height:1.35;
+  position:relative; z-index:1;
+}
+
+/* Sparkles */
+.spark{
+  position:absolute; border-radius:50%;
+  background:#ffcc44; opacity:0;
+  pointer-events:none;
+  animation:sparkle 2.4s ease-in-out infinite;
+}
+@keyframes sparkle{
+  0%{opacity:0;transform:scale(0) translate(0,0);}
+  25%{opacity:1;}
+  100%{opacity:0;transform:scale(0.4) translate(var(--tx),var(--ty));}
+}
+
+/* Click hint */
+#click-hint{
+  font-family:'InterTight',sans-serif;
+  font-size:0.58rem; letter-spacing:0.24em;
+  text-transform:uppercase; color:rgba(255,255,255,0.25);
+  user-select:none; pointer-events:none;
+  position:relative; z-index:2;
+  transition:opacity 0.4s;
+  animation:pulse-hint 2.5s ease-in-out infinite;
+}
+@keyframes pulse-hint{
+  0%,100%{opacity:0.25;} 50%{opacity:0.55;}
+}
+
+/* ══════════════════════════════════════════
+   MAIN SITE (hidden until intro done)
+══════════════════════════════════════════ */
+#site{
+  opacity:0;
+  transition:opacity 0.9s ease;
+}
+#site.visible{ opacity:1; }
+
+/* ── UTILS ── */
+.eyebrow{
+  font-family:'InterTight',sans-serif;
+  font-size:0.62rem; letter-spacing:0.28em;
+  text-transform:uppercase; color:#8a7a60;
+}
+.rule{ width:100%; height:1px; background:rgba(26,18,8,0.12); }
+
+/* ══════════════════════════════════════════
+   HERO — full width, no photo
+══════════════════════════════════════════ */
+#hero{
+  min-height:100vh;
+  position:relative;
+  overflow:hidden;
+  display:flex; align-items:center; justify-content:center;
+  padding:8rem 6vw 4rem;
+}
+
+/* Subtle warm texture gradient */
+#hero::before{
+  content:'';
+  position:absolute; inset:0;
+  background:
+    radial-gradient(ellipse 70% 60% at 15% 20%, rgba(200,168,120,0.13) 0%, transparent 60%),
+    radial-gradient(ellipse 50% 40% at 85% 75%, rgba(180,140,100,0.1) 0%, transparent 55%);
+  pointer-events:none;
+}
+
+#hero-inner{
+  position:relative; z-index:10;
+  display:flex; flex-direction:column;
+  align-items:center; text-align:center;
+  gap:0;
+  max-width:900px; width:100%;
+  pointer-events:none;
+}
+
+.hero-eyebrow{
+  font-family:'InterTight',sans-serif;
+  font-size:0.62rem; letter-spacing:0.32em;
+  text-transform:uppercase; color:#8a7a60;
+  margin-bottom:1.4rem;
+}
+.hero-celebrating{
+  font-family:'InstrumentSerif',Georgia,serif;
+  font-size:clamp(1.1rem,2.5vw,1.8rem);
+  color:#4a3820; margin-bottom:0;
+  line-height:1;
+}
+.hero-name{
+  font-family:'InstrumentSerif',Georgia,serif;
+  font-weight:400;
+  font-size:clamp(5.5rem,14vw,13rem);
+  line-height:0.84; letter-spacing:-0.03em;
+  color:#1a1208;
+  margin-bottom:0.06em;
+}
+.hero-rule{ margin:2rem 0 1.6rem; }
+
+.hero-date-line{
+  font-family:'InterTight',sans-serif;
+  font-size:0.65rem; letter-spacing:0.22em;
+  text-transform:uppercase; color:#8a7a60;
+  margin-bottom:2.4rem;
+}
+
+/* countdown */
+.cd-label{
+  font-family:'InterTight',sans-serif;
+  font-size:0.58rem; letter-spacing:0.26em;
+  text-transform:uppercase; color:#8a7a60;
+  margin-bottom:0.9rem;
+}
+#countdown-row{
+  display:flex; align-items:flex-start;
+  justify-content:center; gap:0;
+}
+.unit{ text-align:center; min-width:90px; position:relative; }
+.unit+.unit::before{
+  content:''; position:absolute;
+  left:0; top:4px; bottom:4px;
+  width:1px; background:rgba(26,18,8,0.1);
+}
+.u-inner{ padding:0 1.2rem; }
+.num{
+  font-family:'SpaceMono','Courier New',monospace;
+  font-size:clamp(3.2rem,7vw,6rem);
+  font-weight:400; color:#1a1208;
+  line-height:1; letter-spacing:-0.01em; display:block;
+}
+.num.flip{ animation:numFlip 0.3s ease-out; }
+@keyframes numFlip{
+  from{opacity:0.2;transform:translateY(-6px);}
+  to{opacity:1;transform:translateY(0);}
+}
+.lbl{
+  font-family:'InterTight',sans-serif;
+  font-size:0.65rem; letter-spacing:0.22em;
+  text-transform:uppercase; color:#8a7a60;
+  margin-top:8px; display:block;
+}
+.colon{
+  font-family:'SpaceMono',monospace;
+  font-size:clamp(2.4rem,5.5vw,4.6rem);
+  color:rgba(26,18,8,0.18);
+  line-height:1; margin-top:2px;
+  align-self:flex-start;
+  transition:opacity 0.15s; user-select:none;
+}
+#bday-msg{
+  font-family:'InstrumentSerif',Georgia,serif;
+  font-size:1.6rem; color:#1a1208; display:none;
+}
+
+/* ── Floaters: absolute inside hero ── */
+.floater{
+  position:absolute; z-index:20;
+  border-radius:6px; overflow:hidden;
+  box-shadow:0 4px 22px rgba(26,18,8,0.14);
+  will-change:left,top; touch-action:none; user-select:none;
+  transition:box-shadow 0.2s, opacity 0.9s ease;
+  opacity:0;
+}
+.floater.visible{ opacity:1; }
+.floater:not(.dragging){ cursor:grab; }
+.floater.dragging{ cursor:grabbing; z-index:50; box-shadow:0 12px 44px rgba(26,18,8,0.24); }
+.floater img{ width:100%; height:100%; object-fit:cover; object-position:50% 20%; display:block; pointer-events:none; }
+
+/* ══════════════════════════════════════════
+   SECTION 2 — FAQ / LORE
+══════════════════════════════════════════ */
+#faq{
+  display:grid; grid-template-columns:1fr 2fr;
+  border-top:1px solid rgba(26,18,8,0.1); min-height:50vh;
+}
+.faq-left{
+  background:#e8c8d8; padding:5rem 3.2rem;
+  display:flex; flex-direction:column;
+  justify-content:center; align-items:flex-start; gap:1.8rem;
+}
+.faq-left-eyebrow{ color:#7a4060; }
+.faq-left-title{
+  font-family:'InstrumentSerif',Georgia,serif;
+  font-size:clamp(2.2rem,3.5vw,3.4rem);
+  color:#3a1828; line-height:1.08;
+}
+.faq-left-sub{
+  font-family:'InstrumentSerif',Georgia,serif;
+  font-style:italic;
+  font-size:clamp(1rem,1.6vw,1.25rem);
+  color:#9a6080; margin-top:-0.6rem;
+}
+.faq-illus{ width:90px; height:90px; }
+.faq-right{ padding:5rem 5rem 5rem 4rem; display:flex; flex-direction:column; }
+.faq-item{ padding:2.2rem 0; border-bottom:1px solid rgba(26,18,8,0.1); }
+.faq-item:first-child{ border-top:1px solid rgba(26,18,8,0.1); }
+.faq-q{
+  font-family:'InstrumentSerif',Georgia,serif;
+  font-size:clamp(1.25rem,1.8vw,1.6rem);
+  color:#1a1208;
+  margin-bottom:0.85rem;
+  font-style:italic;
+  line-height:1.15;
+}
+.faq-a{
+  font-family:'InterTight',sans-serif;
+  font-size:clamp(0.82rem,1.1vw,0.95rem);
+  line-height:1.75; color:#5a4a30;
+  max-width:62ch;
+}
+
+/* ══════════════════════════════════════════
+   SECTION 5 — GALLERY
+══════════════════════════════════════════ */
+#gallery{
+  border-top:1px solid rgba(26,18,8,0.1);
+  overflow:hidden;
+  height:38vw; max-height:520px; min-height:260px;
+}
+#gallery-track{
+  display:flex; height:100%;
+  will-change:transform;
+}
+.gallery-img{
+  flex-shrink:0; height:100%; overflow:hidden;
+  border-right:1px solid rgba(26,18,8,0.07);
+}
+.gallery-img img{
+  width:100%; height:100%; object-fit:cover; object-position:50% 20%; display:block;
+  filter:saturate(0.88);
+}
+
+/* ══════════════════════════════════════════
+   FOOTER
+══════════════════════════════════════════ */
+footer{
+  border-top:1px solid rgba(26,18,8,0.1);
+  padding:1.8rem 3.5rem;
+  display:flex; align-items:center; justify-content:center;
+}
+footer a{
+  font-family:'InterTight',sans-serif;
+  font-size:0.62rem; letter-spacing:0.22em;
+  text-transform:uppercase; color:#8a7a60; text-decoration:none;
+  transition:color 0.2s;
+}
+footer a:hover{ color:#1a1208; }
+
+/* ══════════════════════════════════════════
+   RESPONSIVE
+══════════════════════════════════════════ */
+@media(max-width:700px){
+  #hero{ padding:7rem 1.6rem 3rem; }
+  .hero-name{ font-size:clamp(4rem,18vw,7rem); }
+  #faq{ grid-template-columns:1fr; }
+  .faq-left,.faq-right{ padding:3rem 1.6rem; }
+  #gallery{ height:auto; min-height:200px; }
+  .gallery-img{ height:55vw; }
+}
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════
+     CARD INTRO
+══════════════════════════════════════════ -->
+<div id="intro">
+  <div id="env-glow"></div>
+
+  <div id="env-card">
+    <span class="card-eyebrow">Most Important Event of the Year</span>
+    <p class="card-headline">The Queen's Budday</p>
+    <p class="card-sub">May 26, 2026</p>
+  </div>
+
+  <div id="click-hint">tap to enter</div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     MAIN SITE
+══════════════════════════════════════════ -->
+<div id="site">
+
+<!-- ═══ HERO ══════════════════════════════════════════════════ -->
+<section id="hero">
+  <div id="hero-inner">
+    <p class="hero-eyebrow">May 26, 2026</p>
+    <h1 class="hero-name">Yashashvi's<br>26th Birthday</h1>
+
+    <div class="rule hero-rule"></div>
+
+    <div>
+      <p class="cd-label">Time remaining</p>
+      <div id="countdown-row">
+        <div class="unit"><div class="u-inner">
+          <span class="num" id="days">00</span>
+          <span class="lbl">Days</span>
+        </div></div>
+        <div class="colon" id="c1">:</div>
+        <div class="unit"><div class="u-inner">
+          <span class="num" id="hours">00</span>
+          <span class="lbl">Hours</span>
+        </div></div>
+        <div class="colon" id="c2">:</div>
+        <div class="unit"><div class="u-inner">
+          <span class="num" id="minutes">00</span>
+          <span class="lbl">Mins</span>
+        </div></div>
+        <div class="colon" id="c3">:</div>
+        <div class="unit"><div class="u-inner">
+          <span class="num" id="seconds">00</span>
+          <span class="lbl">Secs</span>
+        </div></div>
+      </div>
+      <div id="bday-msg">Happy Birthday! ✦</div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ FAQ / LORE ═════════════════════════════════════════════ -->
+<section id="faq">
+  <div class="faq-left">
+    <p class="eyebrow faq-left-eyebrow">The Royal Files</p>
+    <h2 class="faq-left-title">Who is<br>Yashashvi?</h2>
+    <p class="faq-left-sub">Her Majesty's Lore</p>
+    <svg class="faq-illus" viewBox="0 0 90 90" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M45 12 L50 26 L66 26 L53 35 L58 50 L45 41 L32 50 L37 35 L24 26 L40 26 Z" stroke="#7a4060" stroke-width="1.5" fill="rgba(232,200,216,0.4)"/>
+      <circle cx="45" cy="62" r="12" stroke="#c8a87a" stroke-width="1.2" fill="none"/>
+      <line x1="45" y1="50" x2="45" y2="55" stroke="#c8a87a" stroke-width="1.2"/>
+    </svg>
+  </div>
+  <div class="faq-right">
+    <div class="faq-item">
+      <p class="faq-q">The Royal Lineage</p>
+      <p class="faq-a">The daughter of Taylor Swift and a woman of many titles: 1st wife of Vicky Kaushal, 2nd wife of Harry Styles, and the long-term girlfriend of Ahaan Pandey. Moving from Vapi to Mumbai, she remains the undisputed Queen of Confidence.</p>
+    </div>
+    <div class="faq-item">
+      <p class="faq-q">The Royal Treasury</p>
+      <p class="faq-a">If you want to gift her, these are the things she loves. She has a signature style found in her favorite jewellery, perfumes, and footwear. She also enjoys picking out new clothes or finding the perfect lamps and decor for her space.</p>
+    </div>
+    <div class="faq-item">
+      <p class="faq-q">The Royal Favorite</p>
+      <p class="faq-a">While she's the center of attention, her own world revolves around one specific VIP. That title belongs to Muffin, her dog and absolute favorite person.</p>
+    </div>
+    <div class="faq-item">
+      <p class="faq-q">The Royal Spirit</p>
+      <p class="faq-a">She is the perfect balance of grace and grit. Beyond being talented and beautiful, she is the most fearless person you'll meet — a natural leader with a legendary GUNDA side.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ GALLERY ════════════════════════════════════════════════ -->
+<section id="gallery">
+  <div id="gallery-track">
+    <div class="gallery-img" style="width:26vw;min-width:220px"><img src="1.jpg"       style="object-position:50% 30%" alt=""/></div>
+    <div class="gallery-img" style="width:30vw;min-width:260px"><img src="3.jpg"       style="object-position:50% 25%" alt=""/></div>
+    <div class="gallery-img" style="width:26vw;min-width:220px"><img src="4.JPG"       style="object-position:50% 20%" alt=""/></div>
+    <div class="gallery-img" style="width:28vw;min-width:240px"><img src="5_fixed.jpg" style="object-position:50% 25%" alt=""/></div>
+    <div class="gallery-img" style="width:26vw;min-width:220px"><img src="6_fixed.jpg" style="object-position:50% 20%" alt=""/></div>
+    <div class="gallery-img" style="width:30vw;min-width:260px"><img src="8_fixed.jpg" style="object-position:50% 20%" alt=""/></div>
+    <div class="gallery-img" style="width:28vw;min-width:240px"><img src="9.jpg"       style="object-position:50% 35%" alt=""/></div>
+    <div class="gallery-img" style="width:26vw;min-width:220px"><img src="2.jpg"       style="object-position:50% 15%" alt=""/></div>
+    <div class="gallery-img" style="width:30vw;min-width:260px"><img src="11.jpeg"     style="object-position:50% 30%" alt=""/></div>
+    <div class="gallery-img" style="width:26vw;min-width:220px"><img src="12.JPG"      style="object-position:50% 15%" alt=""/></div>
+    <div class="gallery-img" style="width:28vw;min-width:240px"><img src="13.JPG"      style="object-position:50% 15%" alt=""/></div>
+    <div class="gallery-img" style="width:26vw;min-width:220px"><img src="10.jpg"      style="object-position:50% 20%" alt=""/></div>
+    <div class="gallery-img" style="width:30vw;min-width:260px"><img src="7.JPG"       style="object-position:50% 20%" alt=""/></div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <a href="#hero">Back to top ↑</a>
+</footer>
+
+</div><!-- end #site -->
+
+<script>
+// ══════════════════════════════════════
+//  CARD INTRO — click once to enter
+// ══════════════════════════════════════
+const intro = document.getElementById('intro');
+const card  = document.getElementById('env-card');
+const glow  = document.getElementById('env-glow');
+const site  = document.getElementById('site');
+
+document.body.classList.add('intro-active');
+
+// Spawn sparkle particles on the card
+function addSparks() {
+  for(let i=0;i<18;i++){
+    const s = document.createElement('div');
+    s.className = 'spark';
+    const size = 2 + Math.random()*4;
+    const tx = (Math.random()-0.5)*200;
+    const ty = -50 - Math.random()*140;
+    s.style.cssText = `
+      width:${size}px;height:${size}px;
+      left:${20+Math.random()*60}%;
+      top:${20+Math.random()*50}%;
+      --tx:${tx}px; --ty:${ty}px;
+      animation-delay:${Math.random()*2}s;
+      animation-duration:${1.6+Math.random()*1.2}s;
+    `;
+    card.appendChild(s);
+  }
+}
+
+function revealSite() {
+  intro.classList.add('fadeout');
+  site.classList.add('visible');
+  document.body.classList.remove('intro-active');
+  setTimeout(()=>{
+    intro.classList.add('done');
+    startFloaters();
+  }, 950);
+}
+
+// Card appears with a spring entrance
+setTimeout(()=>{ glow.classList.add('lit'); }, 200);
+setTimeout(()=>{ card.classList.add('visible'); addSparks(); }, 400);
+
+// Clicking anywhere on intro → reveal site
+intro.addEventListener('click', ()=>{ revealSite(); });
+
+// ══════════════════════════════════════
+//  COUNTDOWN
+// ══════════════════════════════════════
+// 26 May 2026 12:00am IST = 25 May 2026 18:30:00 UTC
+const BDAY = new Date("2026-05-25T18:30:00Z");
+const elD=document.getElementById("days"),
+      elH=document.getElementById("hours"),
+      elM=document.getElementById("minutes"),
+      elS=document.getElementById("seconds"),
+      elMsg=document.getElementById("bday-msg"),
+      elRow=document.getElementById("countdown-row"),
+      elLbl=document.querySelector(".cd-label"),
+      cols=[document.getElementById("c1"),document.getElementById("c2"),document.getElementById("c3")];
+
+let cOn=true;
+setInterval(()=>{ cOn=!cOn; cols.forEach(c=>c.style.opacity=cOn?"1":"0"); },500);
+function pad(n){return String(n).padStart(2,"0");}
+function flipEl(el,val){
+  const s=pad(val);
+  if(el.textContent!==s){
+    el.textContent=s;
+    el.classList.remove("flip");
+    void el.offsetWidth;
+    el.classList.add("flip");
+  }
+}
+function tick(){
+  const diff=BDAY-new Date();
+  if(diff<=0){
+    elRow.style.display=elLbl.style.display="none";
+    cols.forEach(c=>c.style.display="none");
+    elMsg.style.display="block"; return;
+  }
+  flipEl(elD,Math.floor(diff/86400000));
+  flipEl(elH,Math.floor((diff/3600000)%24));
+  flipEl(elM,Math.floor((diff/60000)%60));
+  flipEl(elS,Math.floor((diff/1000)%60));
+}
+tick(); setInterval(tick,1000);
+
+// ══════════════════════════════════════
+//  GALLERY SCROLL
+// ══════════════════════════════════════
+(function(){
+  const track = document.getElementById("gallery-track");
+  if(!track) return;
+  Array.from(track.children).forEach(item=>{
+    track.appendChild(item.cloneNode(true));
+  });
+  const SPEED = 0.55;
+  let x=0, paused=false;
+  track.addEventListener("mouseenter",()=>paused=true);
+  track.addEventListener("mouseleave",()=>paused=false);
+  function scrollGallery(){
+    if(!paused){
+      x-=SPEED;
+      const half=track.scrollWidth/2;
+      if(Math.abs(x)>=half) x=0;
+      track.style.transform=`translateX(${x}px)`;
+    }
+    requestAnimationFrame(scrollGallery);
+  }
+  requestAnimationFrame(scrollGallery);
+})();
+
+// ══════════════════════════════════════
+//  FLOATERS — inside hero only
+// ══════════════════════════════════════
+// photo filename → object-position (to keep face visible in square crop)
+const FLOATER_PHOTOS = [
+  { src: '2.jpg',       pos: '50% 15%' },  // green hat, face fills frame — top
+  { src: '11.jpeg',     pos: '50% 30%' },  // sunset selfie — face upper-center
+  { src: '7.JPG',       pos: '50% 20%' },  // cafe selfie, face upper
+  { src: '12.JPG',      pos: '50% 15%' },  // laughing, big smile — top
+  { src: '13.JPG',      pos: '50% 20%' },  // black lace, head tilted
+  { src: '10.jpg',      pos: '50% 25%' },  // outdoor selfie, glasses
+];
+
+const FRICTION=0.984, BOUNCE=0.68, MIN_SPD=0.14;
+let floatersStarted = false;
+
+function startFloaters(){
+  if(floatersStarted) return;
+  floatersStarted = true;
+
+  const heroEl = document.getElementById("hero");
+
+  FLOATER_PHOTOS.forEach((photo,i)=>{
+    const size=140+(i*22)%75;
+    const angle=(i/FLOATER_PHOTOS.length)*Math.PI*2+0.5;
+    const speed=0.3+(i%3)*0.1;
+
+    const el=document.createElement("div");
+    el.className="floater";
+    el.style.cssText=`width:${size}px;height:${size}px;left:0;top:0;`;
+    const img=document.createElement("img");
+    img.src=photo.src;
+    img.style.objectPosition=photo.pos;
+    img.alt=""; img.draggable=false;
+    el.appendChild(img);
+    heroEl.appendChild(el);
+    // staggered fade-in
+    setTimeout(()=>{ el.classList.add('visible'); }, 120 + i * 180);
+
+    const f={
+      el,size,
+      x:80+(i*190)%Math.max(heroEl.offsetWidth-size-160,100),
+      y:80+(i*145)%Math.max(heroEl.offsetHeight-size-160,100),
+      vx:Math.cos(angle)*speed, vy:Math.sin(angle)*speed,
+      dragging:false,
+      mx:0,my:0,pmx:0,pmy:0,offX:0,offY:0
+    };
+
+    el.addEventListener("pointerdown",e=>{
+      e.preventDefault();
+      el.setPointerCapture(e.pointerId);
+      f.dragging=true; el.classList.add("dragging");
+      const rect=heroEl.getBoundingClientRect();
+      f.offX=e.clientX-rect.left-f.x;
+      f.offY=e.clientY-rect.top-f.y;
+      f.pmx=f.mx=e.clientX; f.pmy=f.my=e.clientY;
+      f.vx=f.vy=0;
+    });
+    el.addEventListener("pointermove",e=>{
+      if(!f.dragging)return;
+      f.pmx=f.mx; f.pmy=f.my;
+      f.mx=e.clientX; f.my=e.clientY;
+      const rect=heroEl.getBoundingClientRect();
+      f.x=e.clientX-rect.left-f.offX;
+      f.y=e.clientY-rect.top-f.offY;
+      el.style.left=f.x+"px"; el.style.top=f.y+"px";
+    });
+    el.addEventListener("pointerup",()=>{
+      if(!f.dragging)return;
+      f.dragging=false; el.classList.remove("dragging");
+      f.vx=(f.mx-f.pmx)*0.16; f.vy=(f.my-f.pmy)*0.16;
+      const spd=Math.hypot(f.vx,f.vy);
+      if(spd>14){f.vx=f.vx/spd*14;f.vy=f.vy/spd*14;}
+    });
+
+    // animate this floater
+    let lastTs=null;
+    function animF(ts){
+      if(!lastTs)lastTs=ts;
+      const dt=Math.min((ts-lastTs)/16,3); lastTs=ts;
+      const W=heroEl.offsetWidth, H=heroEl.offsetHeight;
+      if(!f.dragging){
+        f.vx*=Math.pow(FRICTION,dt); f.vy*=Math.pow(FRICTION,dt);
+        const spd=Math.hypot(f.vx,f.vy);
+        if(spd>0&&spd<MIN_SPD){const s=MIN_SPD/spd;f.vx*=s;f.vy*=s;}
+        else if(spd===0){const a=Math.random()*Math.PI*2;f.vx=Math.cos(a)*MIN_SPD;f.vy=Math.sin(a)*MIN_SPD;}
+        f.x+=f.vx*dt; f.y+=f.vy*dt;
+        const mx=W-f.size, my=H-f.size;
+        if(f.x<=0){f.x=0;f.vx=Math.abs(f.vx)*BOUNCE;}
+        if(f.x>=mx){f.x=mx;f.vx=-Math.abs(f.vx)*BOUNCE;}
+        if(f.y<=0){f.y=0;f.vy=Math.abs(f.vy)*BOUNCE;}
+        if(f.y>=my){f.y=my;f.vy=-Math.abs(f.vy)*BOUNCE;}
+        f.el.style.left=f.x+"px"; f.el.style.top=f.y+"px";
+      }
+      requestAnimationFrame(animF);
+    }
+    requestAnimationFrame(animF);
+  });
+}
+</script>
+</body>
+</html>
